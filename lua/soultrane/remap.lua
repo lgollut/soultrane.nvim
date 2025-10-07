@@ -1,5 +1,3 @@
-vim.keymap.set('n', '<leader>e', '<cmd>Neotree last reveal<CR>', { desc = 'Open [E]xplorer' })
-
 vim.keymap.set('i', 'jk', '<esc>', { desc = 'Exit insert mode' })
 vim.keymap.set('n', '<Esc>', '<cmd>nohlsearch<CR>', { desc = 'Clear search highlight' })
 vim.keymap.set('t', '<Esc><Esc>', '<C-\\><C-n>', { desc = 'Exit terminal mode' })
