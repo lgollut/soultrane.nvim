@@ -19,11 +19,25 @@ return {
     require('mini.comment').setup {
       options = {
         custom_commentstring = function()
-          return require('ts_context_commentstring').calculate_commentstring() or vim.bo.commentstring
+          return vim.b.override_commentstring or require('ts_context_commentstring').calculate_commentstring() or vim.bo.commentstring
         end,
       },
     }
 
-    require('mini.move').setup()
+    require('mini.move').setup {
+      mappings = {
+        -- Move visual selection in Visual mode. Defaults are Alt (Meta) + hjkl.
+        left = '<C-h>',
+        right = '<C-l>',
+        down = '<C-j>',
+        up = '<C-k>',
+
+        -- Move current line in Normal mode
+        line_left = '<C-h>',
+        line_right = '<C-l>',
+        line_down = '<C-j>',
+        line_up = '<C-k>',
+      },
+    }
   end,
 }

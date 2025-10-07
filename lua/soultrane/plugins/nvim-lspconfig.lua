@@ -2,13 +2,9 @@ return {
   'neovim/nvim-lspconfig',
   dependencies = {
     { 'williamboman/mason.nvim', config = true },
-
     'williamboman/mason-lspconfig.nvim',
-
     'WhoIsSethDaniel/mason-tool-installer.nvim',
-
     { 'j-hui/fidget.nvim', opts = {} },
-
     'hrsh7th/cmp-nvim-lsp',
   },
   config = function()
@@ -23,96 +19,117 @@ return {
         -- Jump to the definition of the word under your cursor.
         --  This is where a variable was first declared, or where a function is defined, etc.
         --  To jump back, press <C-t>.
-        map('gd', require('telescope.builtin').lsp_definitions, '[G]oto [D]efinition')
+        -- map('gd', function()
+        --   Snacks.picker.lsp_definitions()
+        -- end, '[G]oto [D]efinition')
 
         -- Find references for the word under your cursor.
-        map('gr', require('telescope.builtin').lsp_references, '[G]oto [R]eferences')
+        -- map('gr', require('telescope.builtin').lsp_references, '[G]oto [R]eferences')
 
         -- Jump to the implementation of the word under your cursor.
         --  Useful when your language has ways of declaring types without an actual implementation.
-        map('gI', require('telescope.builtin').lsp_implementations, '[G]oto [I]mplementation')
+        -- map('gI', require('telescope.builtin').lsp_implementations, '[G]oto [I]mplementation')
+
+        -- map('gD', vim.lsp.buf.declaration, '[G]oto [D]eclaration')
 
         -- Jump to the type of the word under your cursor.
         --  Useful when you're not sure what type a variable is and you want to see
         --  the definition of its *type*, not where it was *defined*.
-        map('<leader>D', require('telescope.builtin').lsp_type_definitions, 'Type [D]efinition')
+        -- map('gt', require('telescope.builtin').lsp_type_definitions, '[C]ode Type [D]efinition')
 
         -- Fuzzy find all the symbols in your current document.
         --  Symbols are things like variables, functions, types, etc.
-        map('<leader>ds', require('telescope.builtin').lsp_document_symbols, '[D]ocument [S]ymbols')
+        -- map('<leader>ds', require('telescope.builtin').lsp_document_symbols, '[D]ocument [S]ymbols')
 
         -- Fuzzy find all the symbols in your current workspace.
         --  Similar to document symbols, except searches over your entire project.
-        map('<leader>ws', require('telescope.builtin').lsp_dynamic_workspace_symbols, '[W]orkspace [S]ymbols')
+        -- map('<leader>ws', require('telescope.builtin').lsp_dynamic_workspace_symbols, '[W]orkspace [S]ymbols')
 
         -- Rename the variable under your cursor.
         --  Most Language Servers support renaming across files, etc.
-        map('<leader>rn', vim.lsp.buf.rename, '[R]e[n]ame')
+        map('<leader>cr', vim.lsp.buf.rename, '[C]ode [R]ename')
 
         -- Execute a code action, usually your cursor needs to be on top of an error
         -- or a suggestion from your LSP for this to activate.
         map('<leader>ca', vim.lsp.buf.code_action, '[C]ode [A]ction', { 'n', 'x' })
-
-        map('gD', vim.lsp.buf.declaration, '[G]oto [D]eclaration')
-
-        local client = vim.lsp.get_client_by_id(event.data.client_id)
-
-        if client and client.supports_method(vim.lsp.protocol.Methods.textDocument_documentHighlight) then
-          local highlight_augroup = vim.api.nvim_create_augroup('kickstart-lsp-highlight', { clear = false })
-
-          vim.api.nvim_create_autocmd({ 'CursorHold', 'CursorHoldI' }, {
-            buffer = event.buf,
-            group = highlight_augroup,
-            callback = vim.lsp.buf.document_highlight,
-          })
-
-          vim.api.nvim_create_autocmd({ 'CursorMoved', 'CursorMovedI' }, {
-            buffer = event.buf,
-            group = highlight_augroup,
-            callback = vim.lsp.buf.clear_references,
-          })
-
-          vim.api.nvim_create_autocmd('LspDetach', {
-            group = vim.api.nvim_create_augroup('kickstart-lsp-detach', { clear = true }),
-            callback = function(event2)
-              vim.lsp.buf.clear_references()
-              vim.api.nvim_clear_autocmds { group = 'kickstart-lsp-highlight', buffer = event2.buf }
-            end,
-          })
-        end
-
-        if client and client.supports_method(vim.lsp.protocol.Methods.textDocument_inlayHint) then
-          map('<leader>th', function()
-            vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled { bufnr = event.buf })
-          end, '[T]oggle Inlay [H]ints')
-        end
       end,
     })
 
     local capabilities = vim.lsp.protocol.make_client_capabilities()
     capabilities = vim.tbl_deep_extend('force', capabilities, require('cmp_nvim_lsp').default_capabilities())
 
-    local utils = require 'lspconfig/util'
+    local vue_language_server_path = vim.fn.expand '$MASON/packages/vue-language-server/node_modules/@vue/language-server'
+
+    local eslint_on_attach = vim.lsp.config.eslint.on_attach
 
     local servers = {
-      denols = {
-        root_dir = utils.root_pattern('deno.json', 'deno.jsonc'),
+      html = {},
+      cssls = {},
+      css_variables = {},
+      twiggy_language_server = {},
+      vue_ls = {},
+      intelephense = {
+        init_options = {
+          licenceKey = os.getenv 'INTELEPHENSE_KEY',
+        },
+        filetypes = { 'php', 'blade', 'php_only' },
+        settings = {
+          intelephense = {
+            filetypes = { 'php', 'blade', 'php_only' },
+            environment = {
+              includePaths = { './vendor/laravel/framework/src/Illuminate', './.phpstorm.meta.php' },
+            },
+            files = {
+              associations = { '*.php', '*.blade.php' }, -- Associating .blade.php files as well
+              maxSize = 5000000,
+            },
+          },
+        },
+      },
+      phpactor = {
+        filetypes = { 'php', 'blade', 'php_only' },
+      },
+      eslint = {
+        on_attach = function(client, bufnr)
+          if not eslint_on_attach then
+            return
+          end
+
+          eslint_on_attach(client, bufnr)
+
+          vim.api.nvim_create_autocmd('BufWritePre', {
+            buffer = bufnr,
+            command = 'LspEslintFixAll',
+          })
+        end,
+        settings = {
+          codeActionOnSave = {
+            enable = true,
+          },
+          flags = {
+            unstable_config_lookup_from_file = true,
+          },
+        },
       },
 
+      -- denols = {
+      --   root_dir = utils.root_pattern('deno.json', 'deno.jsonc'),
+      -- },
+
       ts_ls = {
-        root_dir = utils.root_pattern('package.json', 'tsconfig.json', 'jsconfig.json'),
-        single_file_support = false,
-        -- on_attach = function(_, bufnr)
-        --   vim.api.nvim_create_autocmd('BufWritePre', {
-        --     buffer = bufnr,
-        --     callback = function()
-        --       vim.lsp.buf.code_action {
-        --         context = { only = { 'source.organizeImports' }, diagnostics = {} },
-        --         apply = true,
-        --       }
-        --     end,
-        --   })
-        -- end,
+        -- root_dir = utils.root_pattern('package.json', 'tsconfig.json', 'jsconfig.json'),
+        single_file_support = true,
+        init_options = {
+          plugins = {
+            {
+              name = '@vue/typescript-plugin',
+              location = vue_language_server_path,
+              languages = { 'vue', 'javascript', 'typescript' },
+            },
+          },
+        },
+
+        filetypes = vim.list_extend({ 'vue' }, vim.lsp.config.ts_ls.filetypes),
       },
 
       lua_ls = {
@@ -124,30 +141,44 @@ return {
           },
         },
       },
-    }
 
-    require('mason').setup()
+      bashls = {
+        filetypes = { 'sh', 'zsh', 'bash' },
+      },
 
-    local ensure_installed = vim.tbl_keys(servers or {})
-
-    vim.list_extend(ensure_installed, {
-      'stylua', -- Used to format Lua code
-      'cspell', -- Used to check for spelling errors
-      'twigcs', -- Used to format Twig code
-    })
-
-    require('mason-tool-installer').setup { ensure_installed = ensure_installed }
-
-    require('mason-lspconfig').setup {
-      handlers = {
-        function(server_name)
-          local server = servers[server_name] or {}
-
-          server.capabilities = vim.tbl_deep_extend('force', {}, capabilities, server.capabilities or {})
-
-          require('lspconfig')[server_name].setup(server)
-        end,
+      prismals = {
+        filetypes = { 'prisma' },
       },
     }
+
+    local other_tools = {
+      'stylua',
+      'cspell',
+      'vue-language-server',
+      'prettierd',
+      'eslint_d',
+      'twig-cs-fixer',
+      'jsonlint',
+      'markdownlint',
+      'stylelint',
+      'php-cs-fixer',
+      'phpcbf',
+      'phpstan',
+      'phpcs',
+      'pint',
+      'blade-formatter',
+      'shfmt',
+    }
+
+    require('mason-lspconfig').setup {
+      ensure_installed = vim.tbl_keys(servers or {}),
+      automatic_enable = vim.tbl_keys(servers or {}),
+    }
+
+    require('mason-tool-installer').setup { ensure_installed = other_tools }
+
+    for server_name, config in pairs(servers) do
+      vim.lsp.config(server_name, config)
+    end
   end,
 }

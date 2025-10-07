@@ -1,13 +1,21 @@
--- vim.api.nvim_create_autocmd('BufWritePre', {
---   pattern = { '*.ts', '*.tsx', '*.js', '*.jsx' },
---   callback = function()
---     vim.lsp.buf.code_action {
---       ---@diagnostic disable-next-line: missing-fields
---       context = { only = { 'source.organizeImports' } },
---       apply = true,
---     }
---   end,
--- })
+vim.api.nvim_create_user_command('FormatDisable', function(args)
+  if args.bang then
+    -- FormatDisable! will disable formatting just for this buffer
+    vim.b.disable_autoformat = true
+  else
+    vim.g.disable_autoformat = true
+  end
+end, {
+  desc = 'Disable autoformat-on-save',
+  bang = true,
+})
+
+vim.api.nvim_create_user_command('FormatEnable', function()
+  vim.b.disable_autoformat = false
+  vim.g.disable_autoformat = false
+end, {
+  desc = 'Re-enable autoformat-on-save',
+})
 
 return {
   'stevearc/conform.nvim',
@@ -15,17 +23,22 @@ return {
   cmd = { 'ConformInfo' },
   keys = {
     {
-      '<leader>f',
+      '<leader>cf',
       function()
         require('conform').format { async = true, lsp_format = 'fallback' }
       end,
       mode = '',
-      desc = '[F]ormat buffer',
+      desc = '[C]ode [F]ormat',
     },
   },
   opts = {
     notify_on_error = true,
+
     format_on_save = function(bufnr)
+      if vim.g.disable_autoformat or vim.b[bufnr].disable_autoformat then
+        return
+      end
+
       -- Disable "format_on_save lsp_fallback" for languages that don't
       -- have a well standardized coding style. You can add additional
       -- languages here or re-enable it for the disabled ones.
@@ -43,19 +56,42 @@ return {
         lsp_format = lsp_format_opt,
       }
     end,
+
     formatters_by_ft = {
       lua = { 'stylua' },
-      javascript = { 'prettierd', 'prettier', 'deno_fmt', stop_after_first = true },
-      typescript = { 'prettierd', 'prettier', 'deno_fmt', stop_after_first = true },
-      javascriptreact = { 'prettierd', 'prettier', 'deno_fmt', stop_after_first = true },
-      typescriptreact = { 'prettierd', 'prettier', 'deno_fmt', stop_after_first = true },
-      css = { 'prettierd', 'prettier', stop_after_first = true },
-      html = { 'prettierd', 'prettier', stop_after_first = true },
-      json = { 'prettierd', 'prettier', 'deno_fmt', stop_after_first = true },
-      yaml = { 'prettierd', 'prettier', stop_after_first = true },
-      markdown = { 'prettierd', 'prettier', 'deno_fmt', stop_after_first = true },
-      twig = { 'twigcs' },
+      javascript = { 'prettierd' },
+      typescript = { 'prettierd' },
+      javascriptreact = { 'prettierd' },
+      typescriptreact = { 'prettierd' },
+      vue = { 'prettierd' },
+      css = { 'prettierd' },
+      html = { 'prettierd' },
+      json = { 'prettierd' },
+      jsonc = { 'prettierd' },
+      yaml = { 'prettierd' },
+      markdown = { 'prettierd' },
+      php = { 'pint' },
+      blade = { 'prettierd' },
+      taxi = { 'tks_lua_formatter' },
       ['*'] = { 'cspell' },
+    },
+
+    formatters = {
+      tks_lua_formatter = {
+        meta = {
+          url = 'local formatter for .tks time tracking',
+          description = 'Formats .tks logs with aligned project, time, and description columns',
+        },
+        command = 'lua',
+        args = {
+          '-e',
+          string.format(
+            'package.path = "%s/lua/?.lua;" .. package.path; local content = io.read("*all"); local formatter = require("soultrane.utils.tks_formatter"); print(formatter.format_tks(content))',
+            vim.fn.stdpath('config')
+          ),
+        },
+        stdin = true,
+      },
     },
   },
 }

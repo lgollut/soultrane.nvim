@@ -1,1 +1,13 @@
-return { 'JoosepAlviste/nvim-ts-context-commentstring', opts = {} }
+return {
+  'JoosepAlviste/nvim-ts-context-commentstring',
+  config = function()
+    require('ts_context_commentstring').setup {
+      enable_autocmd = false,
+      -- languages = {
+      --   twig = {
+      --     template = '{# %s #}',
+      --   },
+      -- },
+    }
+  end,
+}

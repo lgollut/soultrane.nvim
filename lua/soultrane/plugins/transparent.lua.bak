@@ -1,0 +1,13 @@
+return {
+  'xiyaowong/transparent.nvim',
+  opts = {
+    extra_groups = {},
+    exclude_groups = {
+      'NotifyERRORBody',
+      'NotifyWARNBody',
+      'NotifyINFOBody',
+      'NotifyDEBUGBody',
+      'NotifyTRACEBody',
+    },
+  },
+}
