@@ -58,16 +58,6 @@ local branch = {
       return ''
     end
 
-    -- PERF: is it ok to run this on each render
-    local h = vim.api.nvim_get_hl(0, {
-      name = 'StatusLine',
-    })
-
-    vim.api.nvim_set_hl(0, 'LualineBranch', {
-      bg = colors.bright_orange,
-      fg = h.fg,
-    })
-
     s = truncate_string(s, {
       maxlen = 15,
       -- should_truncate = vim.o.columns < 150,
@@ -94,18 +84,9 @@ local diagnostics = {
 
 local no_file = {
   function()
-    -- PERF: is it ok to run this on each render
-    local h = vim.api.nvim_get_hl(0, {
-      name = 'StatusLine',
-    })
-    vim.api.nvim_set_hl(0, 'LualineNoFile', {
-      bold = true,
-      bg = h.bg,
-      fg = h.fg,
-    })
-    local s = ' neovim'
-    return '%#LualineNoFile#' .. s
+    return ' neovim'
   end,
+  color = { bold = true },
   cond = conditions.buffer_empty,
 }
 
@@ -180,10 +161,8 @@ local encoding = {
 }
 
 local filetype = {
-  -- "%y",
   'filetype',
   cond = conditions.screen_width(100),
-  -- colored = false,
 }
 
 local filetype_icon = {
@@ -202,61 +181,62 @@ local noicecmd = {
   cond = function()
     return package.loaded['noice'] and require('noice').api.status.command.has()
   end,
-  -- color = function()
-  --   return LazyVim.ui.fg 'Statement'
-  -- end,
 }
 
 return {
   'nvim-lualine/lualine.nvim',
-  dependencies = { 'nvim-tree/nvim-web-devicons' },
-  opts = {
-    options = {
-      -- Disable sections and component separators
-      component_separators = '',
-      section_separators = '',
-      theme = theme,
-      disabled_filetypes = {
-        statusline = { 'Avante', 'AvanteSelectedFiles' },
+  dependencies = { 'nvim-tree/nvim-web-devicons', 'NickvanDyke/opencode.nvim' },
+  opts = function()
+    local opencode = {
+      require('opencode').statusline,
+    }
+
+    return {
+      options = {
+        -- Disable sections and component separators
+        component_separators = '',
+        section_separators = '',
+        theme = theme,
       },
-    },
-    sections = {
-      -- these are to remove the defaults
-      lualine_a = { mode },
-      lualine_b = {},
-      lualine_c = {
-        -- filetype_icon,
-        cwd,
-        branch,
-        filename,
-        separator,
-        noicecmd,
-        -- '%f',
-        -- '%m',
+      sections = {
+        -- these are to remove the defaults
+        lualine_a = { mode },
+        lualine_b = {},
+        lualine_c = {
+          -- filetype_icon,
+          cwd,
+          branch,
+          filename,
+          separator,
+          noicecmd,
+          -- '%f',
+          -- '%m',
+        },
+        lualine_x = {
+          -- noicecmd,
+          selectioncount,
+          searchcount,
+          -- macro,
+        },
+        lualine_y = {
+          filetype,
+          diagnostics,
+          diff,
+        },
+        lualine_z = {
+          location,
+          progress,
+          opencode,
+        },
       },
-      lualine_x = {
-        -- noicecmd,
-        selectioncount,
-        searchcount,
-        -- macro,
+      inactive_sections = {
+        lualine_a = {},
+        lualine_b = {},
+        lualine_c = {},
+        lualine_x = {},
+        lualine_y = {},
+        lualine_z = {},
       },
-      lualine_y = {
-        filetype,
-        diagnostics,
-        diff,
-      },
-      lualine_z = {
-        location,
-        progress,
-      },
-    },
-    inactive_sections = {
-      lualine_a = {},
-      lualine_b = {},
-      lualine_c = {},
-      lualine_x = {},
-      lualine_y = {},
-      lualine_z = {},
-    },
-  },
+    }
+  end,
 }

@@ -9,15 +9,17 @@ return {
     },
 
     spec = {
-      { '<leader>a', group = '[A]gent', mode = { 'n', 'x' } },
+      -- { '<leader>a', group = '[A]gent', mode = { 'n', 'x' } },
       { '<leader>c', group = '[C]ode', mode = { 'n', 'x' } },
       { '<leader>f', group = '[F]iles' },
       { '<leader>g', group = '[G]it stuff' },
       { '<leader>h', group = '[H]unk' },
+      { '<leader>o', group = '[O]pencode' },
       { '<leader>s', group = '[S]earch' },
       { '<leader>t', group = '[T]oggle' },
       { '<leader>u', group = '[U]I' },
       { '<leader>w', group = '[W]orkspace' },
+      { '<leader>y', group = '[Y]ank' },
       { 'g', group = '[G]oto' },
     },
   },
