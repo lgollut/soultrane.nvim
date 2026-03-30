@@ -16,35 +16,6 @@ return {
           vim.keymap.set(mode, keys, func, { buffer = event.buf, desc = 'LSP: ' .. desc })
         end
 
-        -- Jump to the definition of the word under your cursor.
-        --  This is where a variable was first declared, or where a function is defined, etc.
-        --  To jump back, press <C-t>.
-        -- map('gd', function()
-        --   Snacks.picker.lsp_definitions()
-        -- end, '[G]oto [D]efinition')
-
-        -- Find references for the word under your cursor.
-        -- map('gr', require('telescope.builtin').lsp_references, '[G]oto [R]eferences')
-
-        -- Jump to the implementation of the word under your cursor.
-        --  Useful when your language has ways of declaring types without an actual implementation.
-        -- map('gI', require('telescope.builtin').lsp_implementations, '[G]oto [I]mplementation')
-
-        -- map('gD', vim.lsp.buf.declaration, '[G]oto [D]eclaration')
-
-        -- Jump to the type of the word under your cursor.
-        --  Useful when you're not sure what type a variable is and you want to see
-        --  the definition of its *type*, not where it was *defined*.
-        -- map('gt', require('telescope.builtin').lsp_type_definitions, '[C]ode Type [D]efinition')
-
-        -- Fuzzy find all the symbols in your current document.
-        --  Symbols are things like variables, functions, types, etc.
-        -- map('<leader>ds', require('telescope.builtin').lsp_document_symbols, '[D]ocument [S]ymbols')
-
-        -- Fuzzy find all the symbols in your current workspace.
-        --  Similar to document symbols, except searches over your entire project.
-        -- map('<leader>ws', require('telescope.builtin').lsp_dynamic_workspace_symbols, '[W]orkspace [S]ymbols')
-
         -- Rename the variable under your cursor.
         --  Most Language Servers support renaming across files, etc.
         map('<leader>cr', vim.lsp.buf.rename, '[C]ode [R]ename')
@@ -59,8 +30,146 @@ return {
     capabilities = vim.tbl_deep_extend('force', capabilities, require('cmp_nvim_lsp').default_capabilities())
 
     local vue_language_server_path = vim.fn.expand '$MASON/packages/vue-language-server/node_modules/@vue/language-server'
+    local vue_ts_plugin = nil
+
+    if vim.uv.fs_stat(vue_language_server_path) then
+      vue_ts_plugin = {
+        name = '@vue/typescript-plugin',
+        location = vue_language_server_path,
+        languages = { 'vue', 'javascript', 'typescript' },
+      }
+    end
 
     local eslint_on_attach = vim.lsp.config.eslint.on_attach
+    local eslint_before_init = vim.lsp.config.eslint.before_init
+    local eslint_fix_group = vim.api.nvim_create_augroup('lsp-eslint-fix', { clear = false })
+
+    local function find_file_upwards(start_dir, relative_path)
+      if type(start_dir) ~= 'string' or start_dir == '' then
+        return nil
+      end
+
+      local current_dir = start_dir
+
+      while current_dir and current_dir ~= '' do
+        local file_path = current_dir .. '/' .. relative_path
+        if vim.uv.fs_stat(file_path) then
+          return file_path
+        end
+
+        local parent_dir = vim.fs.dirname(current_dir)
+        if parent_dir == current_dir then
+          break
+        end
+
+        current_dir = parent_dir
+      end
+
+      return nil
+    end
+
+    local function read_json_file(file_path)
+      if type(file_path) ~= 'string' or file_path == '' then
+        return nil
+      end
+
+      local ok_read, lines = pcall(vim.fn.readfile, file_path)
+      if not ok_read or not lines then
+        return nil
+      end
+
+      local ok_decode, json = pcall(vim.json.decode, table.concat(lines, '\n'))
+      if not ok_decode or type(json) ~= 'table' then
+        return nil
+      end
+
+      return json
+    end
+
+    local function extract_major(version)
+      if type(version) ~= 'string' then
+        return nil
+      end
+
+      return tonumber(version:match '(%d+)')
+    end
+
+    local function get_eslint_major_version(root_dir)
+      local eslint_package_json_path = find_file_upwards(root_dir, 'node_modules/eslint/package.json')
+      local eslint_package_json = read_json_file(eslint_package_json_path)
+      if eslint_package_json then
+        local installed_major = extract_major(eslint_package_json.version)
+        if installed_major then
+          return installed_major
+        end
+      end
+
+      local workspace_package_json_path = find_file_upwards(root_dir, 'package.json')
+      local workspace_package_json = read_json_file(workspace_package_json_path)
+      if not workspace_package_json then
+        return nil
+      end
+
+      local declared_version = (workspace_package_json.devDependencies or {}).eslint
+        or (workspace_package_json.dependencies or {}).eslint
+        or (workspace_package_json.peerDependencies or {}).eslint
+
+      return extract_major(declared_version)
+    end
+
+    local function detect_flat_config_usage(root_dir)
+      if type(root_dir) ~= 'string' or root_dir == '' then
+        return nil
+      end
+
+      local flat_config_file = vim.fs.find({
+        'eslint.config.js',
+        'eslint.config.mjs',
+        'eslint.config.cjs',
+        'eslint.config.ts',
+        'eslint.config.mts',
+        'eslint.config.cts',
+      }, {
+        path = root_dir,
+        upward = true,
+        type = 'file',
+        limit = 1,
+      })[1]
+
+      if flat_config_file then
+        return true
+      end
+
+      local legacy_config_file = vim.fs.find({
+        '.eslintrc',
+        '.eslintrc.js',
+        '.eslintrc.cjs',
+        '.eslintrc.yaml',
+        '.eslintrc.yml',
+        '.eslintrc.json',
+      }, {
+        path = root_dir,
+        upward = true,
+        type = 'file',
+        limit = 1,
+      })[1]
+
+      if legacy_config_file then
+        return false
+      end
+
+      local package_json_path = find_file_upwards(root_dir, 'package.json')
+      if not package_json_path then
+        return nil
+      end
+
+      local package_json = read_json_file(package_json_path)
+      if type(package_json) == 'table' and package_json.eslintConfig ~= nil then
+        return false
+      end
+
+      return nil
+    end
 
     local servers = {
       html = {},
@@ -72,10 +181,10 @@ return {
         init_options = {
           licenceKey = os.getenv 'INTELEPHENSE_KEY',
         },
-        filetypes = { 'php', 'blade', 'php_only' },
+        filetypes = { 'php', 'blade' },
         settings = {
           intelephense = {
-            filetypes = { 'php', 'blade', 'php_only' },
+            filetypes = { 'php', 'blade' },
             environment = {
               includePaths = { './vendor/laravel/framework/src/Illuminate', './.phpstorm.meta.php' },
             },
@@ -86,9 +195,7 @@ return {
           },
         },
       },
-      phpactor = {
-        filetypes = { 'php', 'blade', 'php_only' },
-      },
+
       eslint = {
         on_attach = function(client, bufnr)
           if not eslint_on_attach then
@@ -97,39 +204,73 @@ return {
 
           eslint_on_attach(client, bufnr)
 
-          vim.api.nvim_create_autocmd('BufWritePre', {
-            buffer = bufnr,
-            command = 'LspEslintFixAll',
-          })
+          -- Keep formatting responsibility in conform/prettierd.
+          client.server_capabilities.documentFormattingProvider = false
+          client.server_capabilities.documentRangeFormattingProvider = false
+
+          if not vim.b[bufnr].eslint_fix_on_save then
+            vim.b[bufnr].eslint_fix_on_save = true
+
+            vim.api.nvim_create_autocmd('BufWritePre', {
+              group = eslint_fix_group,
+              buffer = bufnr,
+              callback = function()
+                if vim.fn.exists ':LspEslintFixAll' > 0 then
+                  vim.cmd 'silent! LspEslintFixAll'
+                elseif vim.fn.exists ':EslintFixAll' > 0 then
+                  vim.cmd 'silent! EslintFixAll'
+                else
+                  vim.lsp.buf.code_action {
+                    context = { only = { 'source.fixAll.eslint' }, diagnostics = {} },
+                    apply = true,
+                  }
+                end
+              end,
+              desc = 'Apply eslint fixes on save',
+            })
+          end
+        end,
+        before_init = function(params, config)
+          if eslint_before_init then
+            eslint_before_init(params, config)
+          end
+
+          local eslint_major_version = get_eslint_major_version(config.root_dir)
+          local use_flat_config = detect_flat_config_usage(config.root_dir)
+
+          config.settings = config.settings or {}
+          config.settings.options = config.settings.options or {}
+          config.settings.experimental = config.settings.experimental or {}
+
+          if use_flat_config ~= nil then
+            config.settings.experimental.useFlatConfig = use_flat_config
+            config.settings.useFlatConfig = use_flat_config
+          end
+
+          if eslint_major_version and eslint_major_version < 9 then
+            config.settings.options.flags = nil
+          else
+            config.settings.options.flags = { 'v10_config_lookup_from_file' }
+          end
         end,
         settings = {
           codeActionOnSave = {
             enable = true,
+            mode = 'all',
           },
-          flags = {
-            unstable_config_lookup_from_file = true,
+          experimental = {
+            useFlatConfig = false,
           },
         },
       },
 
-      -- denols = {
-      --   root_dir = utils.root_pattern('deno.json', 'deno.jsonc'),
-      -- },
-
       ts_ls = {
-        -- root_dir = utils.root_pattern('package.json', 'tsconfig.json', 'jsconfig.json'),
         single_file_support = true,
         init_options = {
-          plugins = {
-            {
-              name = '@vue/typescript-plugin',
-              location = vue_language_server_path,
-              languages = { 'vue', 'javascript', 'typescript' },
-            },
-          },
+          plugins = vue_ts_plugin and { vue_ts_plugin } or {},
         },
 
-        filetypes = vim.list_extend({ 'vue' }, vim.lsp.config.ts_ls.filetypes),
+        filetypes = vim.list_extend({ 'vue' }, vim.deepcopy(vim.lsp.config.ts_ls.filetypes or {})),
       },
 
       lua_ls = {
@@ -149,36 +290,54 @@ return {
       prismals = {
         filetypes = { 'prisma' },
       },
+
+      dockerls = {},
+      docker_compose_language_service = {},
     }
 
     local other_tools = {
-      'stylua',
+      'blade-formatter',
       'cspell',
-      'vue-language-server',
-      'prettierd',
       'eslint_d',
-      'twig-cs-fixer',
+      'hadolint',
       'jsonlint',
+      'htmlhint',
       'markdownlint',
-      'stylelint',
       'php-cs-fixer',
       'phpcbf',
-      'phpstan',
       'phpcs',
+      'phpstan',
       'pint',
-      'blade-formatter',
+      'pylint',
+      'prettierd',
       'shfmt',
+      'stylelint',
+      'stylua',
+      'swiftformat',
+      'swiftlint',
+      'twig-cs-fixer',
     }
 
     require('mason-lspconfig').setup {
       ensure_installed = vim.tbl_keys(servers or {}),
-      automatic_enable = vim.tbl_keys(servers or {}),
     }
 
     require('mason-tool-installer').setup { ensure_installed = other_tools }
 
     for server_name, config in pairs(servers) do
+      config.capabilities = vim.tbl_deep_extend('force', {}, capabilities, config.capabilities or {})
       vim.lsp.config(server_name, config)
+      vim.lsp.enable(server_name)
     end
+
+    -- sourcekit-lsp is installed outside Mason on macOS. For Xcode projects,
+    -- prefer the Xcode-provided binary while keeping upstream root detection
+    -- from nvim-lspconfig for buildServer.json/xcodeproj/xcworkspace support.
+    vim.lsp.config('sourcekit', {
+      capabilities = vim.tbl_deep_extend('force', {}, capabilities),
+      cmd = { 'xcrun', 'sourcekit-lsp' },
+      single_file_support = false,
+    })
+    vim.lsp.enable 'sourcekit'
   end,
 }

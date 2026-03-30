@@ -2,6 +2,11 @@ return {
   'folke/trouble.nvim',
   opts = {
     focus = true,
+    win = {
+      type = 'split',
+      size = 50,
+      position = 'right',
+    },
   },
   cmd = 'Trouble',
   keys = {
@@ -21,7 +26,7 @@ return {
       desc = 'Symbols (Trouble)',
     },
     {
-      '<leader>cl',
+      '<leader>cd',
       '<cmd>Trouble lsp toggle focus=false win.position=right<cr>',
       desc = 'LSP Definitions / references / ... (Trouble)',
     },

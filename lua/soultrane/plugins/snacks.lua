@@ -11,7 +11,7 @@ return {
     picker = {
       formatters = {
         file = {
-          truncate = 80,
+          truncate = 'left',
         },
       },
       previewers = {
@@ -58,6 +58,7 @@ return {
       },
     },
     styles = {},
+    terminal = {},
   },
   keys = {
     -- stylua: ignore start
@@ -84,7 +85,6 @@ return {
     { '<leader>gd', function() Snacks.picker.git_diff() end, desc = 'Git Diff (Hunks)', },
     { '<leader>gf', function() Snacks.picker.git_log_file() end, desc = 'Git Log File', },
     -- Grep
-    { '<leader>sb', function() Snacks.picker.lines() end, desc = 'Buffer Lines', },
     { '<leader>sB', function() Snacks.picker.grep_buffers() end, desc = 'Grep Open Buffers', },
     { '<leader>sg', function() Snacks.picker.grep() end, desc = 'Grep', },
     { '<leader>sw', function() Snacks.picker.grep_word() end, desc = 'Visual selection or word', mode = { 'n', 'x' },
@@ -122,7 +122,7 @@ return {
     { '<leader>j', function() Snacks.words.jump(1, true) end, desc = 'Jump to next word', },
     { '<leader>k', function() Snacks.words.jump(-1, true) end, desc = 'Jump to previous word', },
     -- Others
-    { "<leader>gb", function() Snacks.git.blame_line() end, desc = "Git Blame Line" },
+    { '<leader>gB', function() Snacks.git.blame_line() end, desc = 'Git Blame Line', },
     { "<leader>cR", function() Snacks.rename.rename_file() end, desc = "Rename File" },
     { "<c-/>",      function() Snacks.terminal() end, desc = "Toggle Terminal" },
   },

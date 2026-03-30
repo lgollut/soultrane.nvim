@@ -13,6 +13,7 @@ return {
     lint.linters_by_ft['markdown'] = { 'markdownlint' }
     lint.linters_by_ft['python'] = { 'pylint' }
     lint.linters_by_ft['php'] = { 'phpstan' }
+    lint.linters_by_ft['swift'] = { 'swiftlint' }
 
     -- Eslint is run through the lsp integration
     lint.linters_by_ft['javascript'] = nil

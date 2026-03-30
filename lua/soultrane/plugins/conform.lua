@@ -27,7 +27,6 @@ return {
       function()
         require('conform').format { async = true, lsp_format = 'fallback' }
       end,
-      mode = '',
       desc = '[C]ode [F]ormat',
     },
   },
@@ -52,7 +51,7 @@ return {
       end
 
       return {
-        timeout_ms = 500,
+        timeout_ms = 3000,
         lsp_format = lsp_format_opt,
       }
     end,
@@ -72,11 +71,18 @@ return {
       markdown = { 'prettierd' },
       php = { 'pint' },
       blade = { 'prettierd' },
+      swift = { 'swiftformat' },
       taxi = { 'tks_lua_formatter' },
-      ['*'] = { 'cspell' },
     },
 
     formatters = {
+      prettierd = {
+        env = {
+          NO_COLOR = '1',
+          FORCE_COLOR = '0',
+          CLICOLOR = '0',
+        },
+      },
       tks_lua_formatter = {
         meta = {
           url = 'local formatter for .tks time tracking',
@@ -87,7 +93,7 @@ return {
           '-e',
           string.format(
             'package.path = "%s/lua/?.lua;" .. package.path; local content = io.read("*all"); local formatter = require("soultrane.utils.tks_formatter"); print(formatter.format_tks(content))',
-            vim.fn.stdpath('config')
+            vim.fn.stdpath 'config'
           ),
         },
         stdin = true,

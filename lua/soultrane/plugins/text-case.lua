@@ -13,7 +13,7 @@ return {
       end, { noremap = true, silent = true, desc = 'Convert to ' .. desc })
       -- Normal mode: LSP rename
       vim.keymap.set('n', 'ga' .. key:upper(), function()
-        require('textcase').current_word(case)
+        require('textcase').lsp_rename(case)
       end, { noremap = true, silent = true, desc = 'LSP rename to ' .. desc })
       -- Normal mode: Operator
       vim.keymap.set('n', 'gao' .. key, function()
