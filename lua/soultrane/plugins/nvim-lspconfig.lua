@@ -86,21 +86,30 @@ return {
       return json
     end
 
-    local function extract_major(version)
+    local function extract_version(version)
       if type(version) ~= 'string' then
         return nil
       end
 
-      return tonumber(version:match '(%d+)')
+      local major, minor, patch = version:match '(%d+)%.(%d+)%.?(%d*)'
+      if not major or not minor then
+        return nil
+      end
+
+      return {
+        major = tonumber(major),
+        minor = tonumber(minor),
+        patch = tonumber(patch) or 0,
+      }
     end
 
-    local function get_eslint_major_version(root_dir)
+    local function get_eslint_version(root_dir)
       local eslint_package_json_path = find_file_upwards(root_dir, 'node_modules/eslint/package.json')
       local eslint_package_json = read_json_file(eslint_package_json_path)
       if eslint_package_json then
-        local installed_major = extract_major(eslint_package_json.version)
-        if installed_major then
-          return installed_major
+        local installed_version = extract_version(eslint_package_json.version)
+        if installed_version then
+          return installed_version
         end
       end
 
@@ -114,7 +123,7 @@ return {
         or (workspace_package_json.dependencies or {}).eslint
         or (workspace_package_json.peerDependencies or {}).eslint
 
-      return extract_major(declared_version)
+      return extract_version(declared_version)
     end
 
     local function detect_flat_config_usage(root_dir)
@@ -235,7 +244,7 @@ return {
             eslint_before_init(params, config)
           end
 
-          local eslint_major_version = get_eslint_major_version(config.root_dir)
+          local eslint_version = get_eslint_version(config.root_dir)
           local use_flat_config = detect_flat_config_usage(config.root_dir)
 
           config.settings = config.settings or {}
@@ -247,10 +256,12 @@ return {
             config.settings.useFlatConfig = use_flat_config
           end
 
-          if eslint_major_version and eslint_major_version < 9 then
-            config.settings.options.flags = nil
-          else
+          if eslint_version and eslint_version.major == 9 and eslint_version.minor >= 30 then
             config.settings.options.flags = { 'v10_config_lookup_from_file' }
+          elseif eslint_version and eslint_version.major == 9 and eslint_version.minor >= 12 then
+            config.settings.options.flags = { 'unstable_config_lookup_from_file' }
+          else
+            config.settings.options.flags = nil
           end
         end,
         settings = {

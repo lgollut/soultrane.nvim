@@ -4,6 +4,9 @@ return {
   event = { 'BufReadPre', 'BufNewFile' },
   config = function()
     require('nvim-ts-autotag').setup {
+      aliases = {
+        blade = 'html',
+      },
       opts = {
         enable_close = true,
         enable_rename = true,

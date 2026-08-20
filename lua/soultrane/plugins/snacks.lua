@@ -81,6 +81,24 @@ return {
     { '<leader>gl', function() Snacks.picker.git_log() end, desc = 'Git Log', },
     { '<leader>gL', function() Snacks.picker.git_log_line() end, desc = 'Git Log Line', },
     { '<leader>gs', function() Snacks.picker.git_status() end, desc = 'Git Status', },
+    {
+      '<leader>gE',
+      function()
+        Snacks.explorer {
+          title = 'Git Modified',
+          git_status = true,
+          git_untracked = false,
+          transform = function(item)
+            if not item.status then
+              return false
+            end
+
+            return require('snacks.picker.source.git').git_status(item.status).status == 'modified'
+          end,
+        }
+      end,
+      desc = 'Git Modified Explorer',
+    },
     { '<leader>gS', function() Snacks.picker.git_stash() end, desc = 'Git Stash', },
     { '<leader>gd', function() Snacks.picker.git_diff() end, desc = 'Git Diff (Hunks)', },
     { '<leader>gf', function() Snacks.picker.git_log_file() end, desc = 'Git Log File', },

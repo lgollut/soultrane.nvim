@@ -14,6 +14,7 @@ return {
       { '<leader>f', group = '[F]iles' },
       { '<leader>g', group = '[G]it stuff' },
       { '<leader>h', group = '[H]unk' },
+      { '<leader>m', group = '[M]arkdown' },
       { '<leader>o', group = '[O]pencode' },
       { '<leader>s', group = '[S]earch' },
       { '<leader>t', group = '[T]oggle' },

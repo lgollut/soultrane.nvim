@@ -1,29 +1,15 @@
 return {
   'nvim-treesitter/nvim-treesitter',
-  branch = 'master',
+  branch = 'main',
   build = ':TSUpdate',
   lazy = false,
   dependencies = {
     'nvim-treesitter/nvim-treesitter-context',
   },
   opts = function()
-    local tree_sitter_cli_available = vim.fn.executable 'tree-sitter' == 1
-
-    if tree_sitter_cli_available then
-      local install = require 'nvim-treesitter.install'
-      local ts_cli_version = vim.fn.systemlist({ 'tree-sitter', '--version' })[1] or ''
-      local major, minor = ts_cli_version:match 'tree%-sitter (%d+)%.(%d+)'
-
-      -- tree-sitter 0.25+ removed --no-bindings from `generate`.
-      if tonumber(major) and tonumber(minor) and (tonumber(major) > 0 or tonumber(minor) >= 25) then
-        install.ts_generate_args = { 'generate', '--abi', vim.treesitter.language_version }
-      end
-    end
-
     return {
-      parser_install_dir = vim.fn.stdpath 'data' .. '/ts-parsers',
-      sync_install = false,
-      ensure_installed = {
+      install_dir = vim.fn.stdpath 'data' .. '/ts-parsers',
+      languages = {
         'bash',
         'blade',
         'css',
@@ -33,6 +19,7 @@ return {
         'html',
         'javascript',
         'json',
+        'json5',
         'lua',
         'luadoc',
         'markdown',
@@ -54,18 +41,70 @@ return {
         'vue',
         'yaml',
       },
-      auto_install = tree_sitter_cli_available,
-      highlight = {
-        enable = true,
-        additional_vim_regex_highlighting = { 'ruby' },
+      filetypes = {
+        'bash',
+        'blade',
+        'css',
+        'diff',
+        'dockerfile',
+        'graphql',
+        'html',
+        'javascript',
+        'json',
+        'jsonc',
+        'lua',
+        'markdown',
+        'php',
+        'python',
+        'query',
+        'rust',
+        'sql',
+        'swift',
+        'toml',
+        'tsx',
+        'twig',
+        'typescript',
+        'vim',
+        'vue',
+        'yaml',
+        'zsh',
       },
-      indent = { enable = true, disable = { 'ruby' } },
     }
   end,
   config = function(_, opts)
-    vim.opt.runtimepath:prepend(opts.parser_install_dir)
-    require('nvim-treesitter').setup()
-    require('nvim-treesitter.configs').setup(opts)
+    local treesitter = require 'nvim-treesitter'
+    local using_new_api = type(treesitter.install) == 'function' and type(treesitter.get_installed) == 'function'
+
+    if using_new_api then
+      treesitter.setup { install_dir = opts.install_dir }
+      treesitter.install(opts.languages)
+    else
+      treesitter.setup()
+    end
+
+    if not using_new_api then
+      vim.opt.runtimepath:prepend(opts.install_dir)
+      require('nvim-treesitter.configs').setup {
+        parser_install_dir = opts.install_dir,
+        sync_install = false,
+        ensure_installed = opts.languages,
+        auto_install = false,
+        highlight = { enable = true },
+        indent = { enable = true },
+      }
+    end
+
     vim.treesitter.language.register('bash', { 'zsh' })
+    vim.treesitter.language.register('json5', { 'jsonc' })
+
+    vim.api.nvim_create_autocmd('FileType', {
+      group = vim.api.nvim_create_augroup('soultrane-treesitter', { clear = true }),
+      pattern = opts.filetypes,
+      callback = function(args)
+        pcall(vim.treesitter.start, args.buf)
+        vim.bo[args.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+      end,
+      desc = 'Enable Treesitter highlighting and indentexpr',
+    })
   end,
 }

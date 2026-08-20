@@ -18,13 +18,19 @@ vim.api.nvim_create_autocmd('TextYankPost', {
   end,
 })
 
--- treesitter with twig files seems to set the commentstring option
--- as if in an html document so we override that here
+-- treesitter-based commentstring detection is not reliable for some templating
+-- filetypes, so we provide explicit fallbacks here.
 vim.api.nvim_create_autocmd('FileType', {
   group = vim.api.nvim_create_augroup('set-commentstring', { clear = true }),
-  pattern = { 'twig' },
-  callback = function()
-    vim.b.override_commentstring = '{# %s #}'
+  pattern = { 'twig', 'blade', 'jsonc' },
+  callback = function(args)
+    local commentstrings = {
+      twig = '{# %s #}',
+      blade = '{{-- %s --}}',
+      jsonc = '// %s',
+    }
+
+    vim.b.override_commentstring = commentstrings[args.match]
   end,
-  desc = 'Change commentstring for twig files',
+  desc = 'Set template commentstring fallbacks',
 })
