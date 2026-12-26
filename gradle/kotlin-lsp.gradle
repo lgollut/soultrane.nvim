@@ -1,0 +1,12 @@
+// Work around Kotlin LSP's Android generated-source import failure (#253).
+// Gradle discovers this via ~/.gradle/init.d/neovim-kotlin-lsp.gradle.
+// Ordinary builds do not set this property and remain unaffected.
+if (System.getProperty('com.jetbrains.ls.imports.gradle') == 'true') {
+    gradle.beforeProject { project ->
+        project.tasks.matching { it.name == 'prepareKotlinIdeaImport' }.configureEach {
+            dependsOn(project.tasks.matching {
+                it.name.startsWith('generate') && it.name.endsWith('BuildConfig')
+            })
+        }
+    }
+}

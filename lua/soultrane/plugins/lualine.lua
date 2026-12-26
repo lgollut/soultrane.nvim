@@ -1,233 +1,86 @@
-local colors = require('gruvbox').palette
-
-local conditions = {
-  buffer_not_empty = function()
-    return vim.fn.empty(vim.fn.expand '%:t') ~= 1
-  end,
-  buffer_empty = function()
-    return vim.fn.empty(vim.fn.expand '%:t') == 1
-  end,
-  screen_width = function(min_w)
-    return function()
-      return vim.o.columns > min_w
-    end
-  end,
-  check_git_workspace = function()
-    local filepath = vim.fn.expand '%:p:h'
-    local gitdir = vim.fn.finddir('.git', filepath .. ';')
-    return gitdir and #gitdir > 0 and #gitdir < #filepath
-  end,
-  diff_mode = function()
-    return vim.o.diff == true
-  end,
-}
-
-local function truncate_string(s, opts)
-  opts = vim.tbl_extend('force', {
-    should_truncate = true,
-    maxlen = 0,
-  }, opts or {})
-  if opts.should_truncate and opts.maxlen == 0 then
-    return ''
+local function wide(min_width)
+  return function()
+    return vim.o.columns > min_width
   end
-  if opts.should_truncate and vim.api.nvim_strwidth(s) >= opts.maxlen then
-    local trimmed = string.sub(s, 1, opts.maxlen)
-    local pattern = '[-_]$'
-    s = string.gsub(trimmed, pattern, '') .. '..'
-  end
-  return s
 end
 
-local theme = {
-  normal = { a = { bg = colors.dark_aqua }, c = { bg = 'StatusLine' } },
-  insert = { a = { bg = colors.neutral_blue } },
-  visual = { a = { bg = colors.neutral_purple } },
-  replace = { a = { bg = colors.neutral_orange } },
-}
+local function branch_name(name)
+  if vim.api.nvim_strwidth(name) < 15 then
+    return name
+  end
+  return name:sub(1, 15):gsub('[-_]$', '') .. '..'
+end
 
-local mode = {
-  'mode',
-}
-
-local branch = {
-  'branch',
-  icon = '',
-  color = { fg = colors.light0, bg = colors.dark1 },
-  fmt = function(s)
-    if #s == 0 then
-      return ''
-    end
-
-    s = truncate_string(s, {
-      maxlen = 15,
-      -- should_truncate = vim.o.columns < 150,
-    })
-    return s
-  end,
-}
-
-local diff = {
-  'diff',
-  -- symbols = { added = " ", modified = " ", removed = " " },
-  -- colored = false,
-  cond = conditions.screen_width(120),
-}
-
-local diagnostics = {
-  'diagnostics',
-  sources = { 'nvim_diagnostic' },
-  symbols = { error = ' ', warn = ' ', info = ' ', hint = ' ' },
-  -- colored = false,
-  -- symbols = { error = "E:", warn = "W:", info = "I:", hint = "H:" },
-  cond = conditions.screen_width(100),
-}
-
-local no_file = {
-  function()
-    return ' neovim'
-  end,
-  color = { bold = true },
-  cond = conditions.buffer_empty,
-}
-
-local filename = {
-  'filename',
-  path = 4,
-  shorting_target = vim.fn.winwidth(0) / 2,
-  symbols = {
-    modified = '●',
-  },
-  cond = conditions.buffer_not_empty,
-}
-
-local cwd = {
-  color = { fg = colors.light0, bg = colors.dark1 },
-  function()
-    return vim.fn.fnamemodify(vim.fn.getcwd(), ':t')
-  end,
-}
-
-local separator = {
-  '%=',
-}
-
-local space = {
-  function()
-    return ' '
-  end,
-}
-
-local macro = {
-  function()
-    local char_register = vim.fn.reg_recording()
-    if #char_register > 0 then
-      return '[REC @' .. char_register .. ']'
-    end
+local function search_count(count)
+  if count == '' or count == '[0/0]' then
     return ''
-  end,
-  -- color = 'Visual',
-}
+  end
+  return 'SEARCH: ' .. vim.fn.getreg '/' .. ' ' .. count
+end
 
-local searchcount = {
-  'searchcount',
-  -- color = 'Search',
-  fmt = function(s)
-    if s == '' or s == '[0/0]' then
-      return ''
-    end
-    local search_pattern = vim.fn.getreg '/'
-    return 'SEARCH: ' .. search_pattern .. ' ' .. s
-  end,
-}
-
-local selectioncount = {
-  'selectioncount',
-  -- color = 'Visual',
-}
-
-local location = {
-  'location',
-}
-
-local max_line = {
-  function()
-    return vim.fn.line '$'
-  end,
-  cond = conditions.buffer_not_empty,
-}
-
-local encoding = {
-  'encoding',
-}
-
-local filetype = {
-  'filetype',
-  cond = conditions.screen_width(100),
-}
-
-local filetype_icon = {
-  'filetype',
-  icon_only = true,
-}
-
-local progress = {
-  'progress',
-}
-
-local noicecmd = {
+local noice_command = {
   function()
     return require('noice').api.status.command.get()
   end,
   cond = function()
-    return package.loaded['noice'] and require('noice').api.status.command.has()
+    return package.loaded.noice and require('noice').api.status.command.has()
   end,
 }
 
 return {
   'nvim-lualine/lualine.nvim',
-  dependencies = { 'nvim-tree/nvim-web-devicons', 'NickvanDyke/opencode.nvim' },
+  dependencies = { 'ellisonleao/gruvbox.nvim', 'nvim-tree/nvim-web-devicons', 'nickjvandyke/opencode.nvim' },
   opts = function()
-    local opencode = {
-      require('opencode').statusline,
-    }
+    local colors = require('gruvbox').palette
+    -- Keep Gruvbox's original dark1 for these sections, even with the StatusLine override.
+    local git_color = { fg = colors.light0, bg = '#3c3836' }
 
     return {
       options = {
-        -- Disable sections and component separators
         component_separators = '',
         section_separators = '',
-        theme = theme,
+        theme = {
+          normal = { a = { bg = colors.dark_aqua }, c = { bg = 'StatusLine' } },
+          insert = { a = { bg = colors.neutral_blue } },
+          visual = { a = { bg = colors.neutral_purple } },
+          replace = { a = { bg = colors.neutral_orange } },
+        },
       },
       sections = {
-        -- these are to remove the defaults
-        lualine_a = { mode },
+        lualine_a = { 'mode' },
         lualine_b = {},
         lualine_c = {
-          -- filetype_icon,
-          cwd,
-          branch,
-          filename,
-          separator,
-          noicecmd,
-          -- '%f',
-          -- '%m',
+          {
+            function()
+              return vim.fn.fnamemodify(vim.fn.getcwd(), ':t')
+            end,
+            color = git_color,
+          },
+          { 'branch', icon = '', color = git_color, fmt = branch_name },
+          {
+            'filename',
+            path = 4,
+            shorting_target = vim.fn.winwidth(0) / 2,
+            symbols = { modified = '●' },
+            cond = function()
+              return vim.fn.expand '%:t' ~= ''
+            end,
+          },
+          '%=',
+          noice_command,
         },
-        lualine_x = {
-          -- noicecmd,
-          selectioncount,
-          searchcount,
-          -- macro,
-        },
+        lualine_x = { 'selectioncount', { 'searchcount', fmt = search_count } },
         lualine_y = {
-          filetype,
-          diagnostics,
-          diff,
+          { 'filetype', cond = wide(100) },
+          {
+            'diagnostics',
+            sources = { 'nvim_diagnostic' },
+            symbols = { error = ' ', warn = ' ', info = ' ', hint = ' ' },
+            cond = wide(100),
+          },
+          { 'diff', cond = wide(120) },
         },
-        lualine_z = {
-          location,
-          progress,
-          opencode,
-        },
+        lualine_z = { 'location', 'progress', { require('opencode').statusline } },
       },
       inactive_sections = {
         lualine_a = {},

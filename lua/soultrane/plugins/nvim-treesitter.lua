@@ -20,6 +20,7 @@ return {
         'javascript',
         'json',
         'json5',
+        'kotlin',
         'lua',
         'luadoc',
         'markdown',
@@ -50,49 +51,36 @@ return {
         'graphql',
         'html',
         'javascript',
+        'javascriptreact',
         'json',
         'jsonc',
+        'kotlin',
         'lua',
         'markdown',
         'php',
         'python',
         'query',
         'rust',
+        'sh',
         'sql',
         'swift',
         'toml',
         'tsx',
         'twig',
         'typescript',
+        'typescriptreact',
         'vim',
         'vue',
         'yaml',
+        'yaml.docker-compose',
         'zsh',
       },
     }
   end,
   config = function(_, opts)
     local treesitter = require 'nvim-treesitter'
-    local using_new_api = type(treesitter.install) == 'function' and type(treesitter.get_installed) == 'function'
-
-    if using_new_api then
-      treesitter.setup { install_dir = opts.install_dir }
-      treesitter.install(opts.languages)
-    else
-      treesitter.setup()
-    end
-
-    if not using_new_api then
-      vim.opt.runtimepath:prepend(opts.install_dir)
-      require('nvim-treesitter.configs').setup {
-        parser_install_dir = opts.install_dir,
-        sync_install = false,
-        ensure_installed = opts.languages,
-        auto_install = false,
-        highlight = { enable = true },
-        indent = { enable = true },
-      }
-    end
+    treesitter.setup { install_dir = opts.install_dir }
+    treesitter.install(opts.languages)
 
     vim.treesitter.language.register('bash', { 'zsh' })
     vim.treesitter.language.register('json5', { 'jsonc' })

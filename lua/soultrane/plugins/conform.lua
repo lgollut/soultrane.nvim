@@ -1,3 +1,5 @@
+local no_lsp_on_save = { c = true, cpp = true, kotlin = true }
+
 vim.api.nvim_create_user_command('FormatDisable', function(args)
   if args.bang then
     -- FormatDisable! will disable formatting just for this buffer
@@ -38,21 +40,9 @@ return {
         return
       end
 
-      -- Disable "format_on_save lsp_fallback" for languages that don't
-      -- have a well standardized coding style. You can add additional
-      -- languages here or re-enable it for the disabled ones.
-      local disable_filetypes = { c = true, cpp = true }
-      local lsp_format_opt
-
-      if disable_filetypes[vim.bo[bufnr].filetype] then
-        lsp_format_opt = 'never'
-      else
-        lsp_format_opt = 'fallback'
-      end
-
       return {
         timeout_ms = 3000,
-        lsp_format = lsp_format_opt,
+        lsp_format = no_lsp_on_save[vim.bo[bufnr].filetype] and 'never' or 'fallback',
       }
     end,
 
@@ -88,15 +78,9 @@ return {
           url = 'local formatter for .tks time tracking',
           description = 'Formats .tks logs with aligned project, time, and description columns',
         },
-        command = 'lua',
-        args = {
-          '-e',
-          string.format(
-            'package.path = "%s/lua/?.lua;" .. package.path; local content = io.read("*all"); local formatter = require("soultrane.utils.tks_formatter"); print(formatter.format_tks(content))',
-            vim.fn.stdpath 'config'
-          ),
-        },
-        stdin = true,
+        format = function(_, _, lines, callback)
+          callback(nil, require('soultrane.utils.tks_formatter').format_lines(lines))
+        end,
       },
     },
   },

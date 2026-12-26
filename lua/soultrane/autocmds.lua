@@ -14,8 +14,21 @@ vim.api.nvim_create_autocmd('TextYankPost', {
   desc = 'Highlight when yanking (copying) text',
   group = vim.api.nvim_create_augroup('highlight-yank', { clear = true }),
   callback = function()
-    vim.highlight.on_yank()
+    local highlight = vim.hl.hl_op or vim.hl.on_yank
+    highlight()
   end,
+})
+
+vim.api.nvim_create_autocmd('FileType', {
+  group = vim.api.nvim_create_augroup('kotlin-indentation', { clear = true }),
+  pattern = 'kotlin',
+  callback = function(args)
+    vim.bo[args.buf].tabstop = 4
+    vim.bo[args.buf].shiftwidth = 4
+    vim.bo[args.buf].softtabstop = 4
+    vim.bo[args.buf].expandtab = true
+  end,
+  desc = 'Use Kotlin official indentation',
 })
 
 -- treesitter-based commentstring detection is not reliable for some templating

@@ -1,7 +1,8 @@
 return {
-  'selimacerbas/markdown-preview.nvim',
-  dependencies = { 'selimacerbas/live-server.nvim' },
+  'selimacerbas/mdkite.nvim',
+  dependencies = { 'selimacerbas/kitehost.nvim' },
   cmd = {
+    'MdKite',
     'MarkdownPreview',
     'MarkdownPreviewRefresh',
     'MarkdownPreviewStop',
@@ -12,14 +13,14 @@ return {
     'mermaid',
   },
   config = function()
-    require('markdown_preview').setup {
+    require('mdkite').setup {
       instance_mode = 'takeover',
       open_browser = true,
       debounce_ms = 300,
     }
 
-    vim.keymap.set('n', '<leader>mps', '<cmd>MarkdownPreview<cr>', { desc = 'Markdown Preview Start' })
-    vim.keymap.set('n', '<leader>mpS', '<cmd>MarkdownPreviewStop<cr>', { desc = 'Markdown Preview Stop' })
-    vim.keymap.set('n', '<leader>mpr', '<cmd>MarkdownPreviewRefresh<cr>', { desc = 'Markdown Preview Refresh' })
+    vim.keymap.set('n', '<leader>mps', '<cmd>MdKite start<cr>', { desc = 'Markdown Preview Start' })
+    vim.keymap.set('n', '<leader>mpS', '<cmd>MdKite stop<cr>', { desc = 'Markdown Preview Stop' })
+    vim.keymap.set('n', '<leader>mpr', '<cmd>MdKite refresh<cr>', { desc = 'Markdown Preview Refresh' })
   end,
 }
